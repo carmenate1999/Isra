@@ -19,7 +19,41 @@
             </span>
         </header>
 
-        <
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-            <div class="bg-slate-900 p-4 rounded-xl border border-hate-800">
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
                 <p class="text-xs text-slate-400 uppercase">Precio Actual (BTC/USDT)</p>
+                <p id="btc-price" class="text-3xl font-bold mt-1 font-mono text-emerald-400">$0.00</p>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400 uppercase">Cambio 24h</p>
+                <p id="btc-change" class="text-3xl font-bold mt-1 font-mono">0.00%</p>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400 uppercase">Volumen 24h</p>
+                <p id="btc-volume" class="text-3xl font-bold mt-1 font-mono">0.00 BTC</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const priceEl = document.getElementById('btc-price');
+        const changeEl = document.getElementById('btc-change');
+        const volumeEl = document.getElementById('btc-volume');
+
+        const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@ticker');
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            const price = parseFloat(data.c).toLocaleString('es-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const change = parseFloat(data.P).toFixed(2);
+            const volume = parseFloat(data.v).toFixed(2);
+
+            priceEl.textContent = `$${price}`;
+            changeEl.textContent = `${change}%`;
+            volumeEl.textContent = `${volume} BTC`;
+
+            changeEl.className = `text-3xl font-bold mt-1 font-mono ${parseFloat(data.P) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        };
+    </script>
+</body>
+</html>
