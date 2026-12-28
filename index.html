@@ -3,63 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bitcoin Radar - Tiempo Real</title>
+    <title>Bitcoin Radar - Gráficos Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="bg-slate-950 text-white min-h-screen p-4">
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-6xl mx-auto">
         <header class="flex items-center justify-between pb-4 border-b border-slate-800">
             <div>
-                <h1 class="text-2xl font-bold">Bitcoin Radar</h1>
-                <p class="text-sm text-slate-400">Transmisión en vivo vía Binance WebSocket</p>
+                <h1 class="text-2xl font-bold">Bitcoin Radar Pro</h1>
+                <p class="text-sm text-slate-400">Gráficos en tiempo real con TradingView</p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Conectado
-            </span>
+            <div id="timeframe-selector" class="flex gap-2">
+                <button data-tf="1m" class="tf-btn px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">1 MIN</button>
+                <button data-tf="5m" class="tf-btn px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">5 MIN</button>
+                <button data-tf="1h" class="tf-btn px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">1 HORA</button>
+            </div>
         </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
-                <p class="text-xs text-slate-400 uppercase">Precio Actual (BTC/USDT)</p>
-                <p id="btc-price" class="text-3xl font-bold mt-1 font-mono text-emerald-400">$0.00</p>
-            </div>
-            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
-                <p class="text-xs text-slate-400 uppercase">Cambio 24h</p>
-                <p id="btc-change" class="text-3xl font-bold mt-1 font-mono">0.00%</p>
-            </div>
-            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
-                <p class="text-xs text-slate-400 uppercase">Volumen 24h</p>
-                <p id="btc-volume" class="text-3xl font-bold mt-1 font-mono">0.00 BTC</p>
-            </div>
+        <div class="my-6 bg-slate-900 p-4 rounded-xl border border-slate-800">
+            <div id="chart-container" class="w-full h-96"></div>
         </div>
     </div>
 
     <script>
-        const priceEl = document.getElementById('btc-price');
-        const changeEl = document.getElementById('btc-change');
-        const volumeEl = document.getElementById('btc-volume');
+        const chartContainer = document.getElementById('chart-container');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: {
+                background: { type: 'solid', color: '#0F172A' },
+                textColor: '#94A3B8',
+            },
+            grid: {
+                vertLines: { color: '#1E293B' },
+                horzLines: { color: '#1E293B' },
+            },
+            crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            timeScale: { borderColor: '#334155' },
+        });
 
-        const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@ticker');
+        const candleSeries = chart.addCandlestickSeries({
+            upColor: '#10B981',
+            downColor: '#F43F5E',
+            borderVisible: false,
+            wickUpColor: '#10B981',
+            wickDownColor: '#F43F5E',
+        });
+
+        chart.timeScale().fitContent();
+
+        const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@kline_1m');
 
         ws.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                if (!data || !data.c) return;
+            const data = JSON.parse(event.data);
+            const kline = data.k;
 
-                const price = parseFloat(data.c).toLocaleString('es-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                const change = parseFloat(data.P).toFixed(2);
-                const volume = parseFloat(data.v).toFixed(2);
-
-                priceEl.textContent = `$${price}`;
-                changeEl.textContent = `${change}%`;
-                volumeEl.textContent = `${volume} BTC`;
-
-                changeEl.className = `text-3xl font-bold mt-1 font-mono ${parseFloat(data.P) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-            } catch (err) {
-                console.error('Error procesando mensaje:', err);
+            if (kline) {
+                candleSeries.update({
+                    time: kline.t / 1000,
+                    open: parseFloat(kline.o),
+                    high: parseFloat(kline.h),
+                    low: parseFloat(kline.l),
+                    close: parseFloat(kline.c),
+                });
             }
         };
+
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tf-btn').forEach(b => b.classList.replace('bg-emerald-600', 'bg-slate-800'));
+                e.target.classList.replace('bg-slate-800', 'bg-emerald-600');
+            });
+        });
     </script>
 </body>
 </html>
