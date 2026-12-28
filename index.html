@@ -43,16 +43,22 @@
         const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@ticker');
 
         ws.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            const price = parseFloat(data.c).toLocaleString('es-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const change = parseFloat(data.P).toFixed(2);
-            const volume = parseFloat(data.v).toFixed(2);
+            try {
+                const data = JSON.parse(event.data);
+                if (!data || !data.c) return;
 
-            priceEl.textContent = `$${price}`;
-            changeEl.textContent = `${change}%`;
-            volumeEl.textContent = `${volume} BTC`;
+                const price = parseFloat(data.c).toLocaleString('es-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const change = parseFloat(data.P).toFixed(2);
+                const volume = parseFloat(data.v).toFixed(2);
 
-            changeEl.className = `text-3xl font-bold mt-1 font-mono ${parseFloat(data.P) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+                priceEl.textContent = `$${price}`;
+                changeEl.textContent = `${change}%`;
+                volumeEl.textContent = `${volume} BTC`;
+
+                changeEl.className = `text-3xl font-bold mt-1 font-mono ${parseFloat(data.P) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            } catch (err) {
+                console.error('Error procesando mensaje:', err);
+            }
         };
     </script>
 </body>
